@@ -1,0 +1,25 @@
+@import "tailwindcss";
+@theme {
+  --color-primary:#FF5E3A; --color-ink:#0F2942; --color-background:#F6F1E7; --color-surface:#FFFFFF;
+  --color-win:#15803D; --color-loss:#B91C1C; --color-muted:#556275; --color-crown:#F59E0B;
+  --color-ocean:#0F2942; --color-sand:#F6F1E7; /* fixos nos dois modos */
+  --font-display:"Space Grotesk",sans-serif; --font-sans:"Inter",system-ui,sans-serif;
+  --radius-card:16px; --radius-button:12px;
+}
+:root{color-scheme:light}
+body{background:var(--color-background);color:var(--color-ink);font-family:var(--font-sans)}
+:focus-visible{outline:3px solid var(--color-ink);outline-offset:2px}
+
+@media (prefers-reduced-motion:no-preference){
+  .raio svg{animation:raio .7s .2s both cubic-bezier(.2,1.6,.4,1)}
+  .sobe{animation:sobe .6s .35s both ease-out}
+  .quica{animation:quica 1.1s infinite alternate cubic-bezier(.45,0,.9,.55)}
+  button:active:not(:disabled){transform:scale(.97)}
+}
+@keyframes raio{from{opacity:0;transform:translateY(-1.2em) scale(1.8) rotate(12deg)}}
+@keyframes sobe{from{opacity:0;transform:translateY(16px)}}
+@keyframes quica{from{transform:translateY(-18px) rotate(-30deg)}to{transform:translateY(4px) rotate(30deg)}}
+
+/* a borda de foco não pode cobrir o rótulo */
+label > input{display:block;margin-top:.5rem}
+input:focus-visible,select:focus-visible{outline-offset:0}
