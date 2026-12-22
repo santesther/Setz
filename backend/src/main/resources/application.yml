@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+  mvc.problemdetails.enabled: true
+app:
+  jwt:
+    secret: ${JWT_SECRET}   # obrigatório, mínimo de 32 caracteres
+    expiration: PT2H
+  zone: America/Sao_Paulo
