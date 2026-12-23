@@ -1,3 +1,5 @@
+![Banner do app](frontend/public/banner_setz.jpeg)
+
 # Setz
 
 - `backend/`: API (Java 21, Spring Boot). Detalhes em `backend/README.md`.
