@@ -25,6 +25,9 @@ const jogo = (m: any): Partida => ({ id: m.id, data: m.dataJogo,
 const metros = (v: string) => { const d = v.replace(/\D/g, "").slice(0, 3); return d.length > 1 ? `${d[0]},${d.slice(1)}` : d; };
 const centimetros = (v: string) => Number(v.replace(/\D/g, ""));
 
+/** Hoje, ou a data já salva quando ela é anterior. */
+const minimo = (salva?: string) => { const hoje = new Date().toLocaleDateString("sv-SE"); return salva && salva < hoje ? salva : hoje; };
+
 export function Form({ campos, acao, enviar }: { campos: [string, string, string, string?][]; acao: string; enviar: (v: Record<string, string>) => Promise<unknown> }) {
   const [erro, setErro] = useState("");
   const [ok, setOk] = useState(false);
@@ -45,7 +48,8 @@ export function Form({ campos, acao, enviar }: { campos: [string, string, string
         {...(tipo === "altura"
           ? { type: "text", inputMode: "numeric" as const, placeholder: "1,61", pattern: "\\d,\\d\\d", title: "Digite os três números da altura, como 1,61",
               onInput: (e: FormEvent<HTMLInputElement>) => { e.currentTarget.value = metros(e.currentTarget.value); } }
-          : { type: tipo })} />}</label>)}
+          
+          : { type: tipo, min: nome === "dataInicio" || nome === "dataFim" ? minimo(valor) : undefined })} />}</label>)}
       <button className={botao}>{acao}</button>
       {erro && <p role="alert" className="font-semibold text-loss">{erro}</p>}
       {ok && acao.startsWith("Salvar") && <p role="status" className="font-semibold text-win">Alterações salvas.</p>}

@@ -34,7 +34,8 @@ public class SeasonService {
         if (seasons.existsByCircleIdAndStatusNot(circleId, SeasonStatus.ENCERRADA))
             throw DomainException.conflict("Este círculo já tem um período em aberto");
         var hoje = LocalDate.now(clock);
-        if (fim.isBefore(hoje)) throw DomainException.invalid("A data final já passou");
+        if (inicio.isBefore(hoje) || fim.isBefore(hoje))
+            throw DomainException.invalid("As datas não podem ser anteriores a hoje");
         var season = new Season(admin.getCircle(), nome.trim(), inicio, fim);
         if (!inicio.isAfter(hoje)) season.ativar(hoje);
         return seasons.save(season);

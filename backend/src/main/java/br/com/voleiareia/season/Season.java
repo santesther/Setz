@@ -42,6 +42,9 @@ public class Season {
     public void editar(String nome, LocalDate inicio, LocalDate fim, LocalDate hoje) {
         if (status == SeasonStatus.ENCERRADA) throw DomainException.conflict("Período encerrado não pode ser editado");
         if (fim.isBefore(inicio)) throw DomainException.invalid("A data final é anterior à inicial");
+        // o início já gravado pode continuar no passado; só uma data nova é recusada
+        if (fim.isBefore(hoje) || (!inicio.equals(dataInicio) && inicio.isBefore(hoje)))
+            throw DomainException.invalid("As datas não podem ser anteriores a hoje");
         if (status == SeasonStatus.ATIVA && (hoje.isBefore(inicio) || hoje.isAfter(fim)))
             throw DomainException.invalid("O período ativo precisa incluir a data de hoje");
         this.nome = nome; this.dataInicio = inicio; this.dataFim = fim;
