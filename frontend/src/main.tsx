@@ -104,11 +104,11 @@ function Registrar({ esporte, atletas, salvar }: { esporte: Esporte; atletas: At
   );
 }
 
-const TELAS = { inicio: "Início", registrar: "Registrar", ranking: "Ranking" } as const;
+const TELAS = { inicio: "Resumo", registrar: "Registrar", ranking: "Ranking" } as const;
 type Tela = keyof typeof TELAS;
 const ler = (): Tela => (location.hash.slice(1) in TELAS ? (location.hash.slice(1) as Tela) : "inicio");
 
-function App({ atletas: pessoas, partidas, duplas, individuais, reis, lavada, registrar, circulo, esporte, voltar }: Dados) {
+function App({ atletas: pessoas, partidas, duplas, individuais, reis, lavada, registrar, circulo, topo, esporte, voltar }: Dados) {
   const [tela, setTela] = useState<Tela>(ler);
   useEffect(() => {
     const f = () => setTela(ler());
@@ -144,27 +144,22 @@ function App({ atletas: pessoas, partidas, duplas, individuais, reis, lavada, re
   };
 
   return (
-    <div className="md:flex">
-      <nav className="fixed inset-x-0 bottom-0 z-10 flex gap-1 bg-surface p-2 pb-[max(.5rem,env(safe-area-inset-bottom))] md:sticky md:top-0 md:h-dvh md:w-28 md:flex-col lg:w-56">
-        <div className="mb-4 hidden items-center gap-2 md:flex">
-          <img src="/icon.svg" alt="" className="size-10" />
-          <Logo className="hidden text-3xl lg:inline" />
-        </div>
+    <main className="mx-auto flex w-full min-w-0 max-w-[1200px] flex-col gap-4 p-4">
+      <header className="flex items-center justify-between md:hidden"><Logo className="text-4xl" /><img src="/icon.svg" alt="" className="size-10" /></header>
+      <div className="mx-auto flex w-full max-w-md flex-col gap-2">{topo}</div>
+      <div className="flex items-center gap-3">
+        <button aria-label="Voltar" className="grid size-11 shrink-0 place-items-center rounded-button border-2 border-ink text-2xl"
+          onClick={() => { if (tela === "inicio") voltar(); else location.hash = "inicio"; }}>←</button>
+        <h1 className={titulo}>{TELAS[tela]}</h1>
+      </div>
+      <nav aria-label="Círculo" className="flex gap-1 rounded-card border-2 border-ink/20 bg-surface p-1">
         {(Object.keys(TELAS) as Tela[]).map(t => (
           <a key={t} href={`#${t}`} aria-current={t === tela ? "page" : undefined}
-            className={`grid min-h-11 flex-1 place-items-center rounded-button text-sm font-semibold md:flex-none ${t === tela ? "bg-primary text-ocean" : ""}`}>{TELAS[t]}</a>
+            className={`grid min-h-11 flex-1 place-items-center rounded-button text-sm font-semibold ${t === tela ? "bg-ink text-surface" : ""}`}>{TELAS[t]}</a>
         ))}
       </nav>
-      <main className="mx-auto flex w-full min-w-0 max-w-[1200px] flex-col gap-4 p-4 pb-24 md:pb-4">
-        <header className="flex items-center justify-between md:hidden"><Logo className="text-4xl" /><img src="/icon.svg" alt="" className="size-10" /></header>
-        <div className="flex items-center gap-3">
-          <button aria-label="Voltar" className="grid size-11 shrink-0 place-items-center rounded-button border-2 border-ink text-2xl"
-            onClick={() => { if (tela === "inicio") voltar(); else location.hash = "inicio"; }}>←</button>
-          <h1 className={titulo}>{TELAS[tela]}</h1>
-        </div>
-        {telas[tela]}
-      </main>
-    </div>
+      {telas[tela]}
+    </main>
   );
 }
 

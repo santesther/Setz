@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Logo } from "./Logo";
+import { Moldura, type Pagina } from "./Moldura";
 import { api, sair } from "./api";
 import { ESPORTES, type Esporte, type Linha, type Partida } from "./rules";
 
@@ -11,7 +12,7 @@ if (doLink) { sessionStorage.setItem(CONVITE, doLink); history.replaceState(null
 export type Atleta = { userId: number; nome: string };
 export type Nova = { dataJogo: string; duplaA: object; duplaB: object; placarA: number; placarB: number };
 export type Dados = { atletas: Atleta[]; partidas: Partida[]; duplas: Linha[]; individuais: Linha[];
-  reis?: string; lavada?: Partida; circulo: string; esporte: Esporte; voltar: () => void;
+  reis?: string; lavada?: Partida; circulo: string; topo: ReactNode; esporte: Esporte; voltar: () => void;
   eu: { id: number; nome: string; email: string; dataNascimento: string; alturaCm: number }; atualizar: () => Promise<void>; registrar: (n: Nova) => Promise<void> };
 
 const campo = "h-11 w-full rounded-button border-2 border-ink/20 bg-surface px-2";
@@ -183,9 +184,9 @@ export function Conta({ children }: { children: (d: Dados) => ReactNode }) {
   const [circulos, setCirculos] = useState<any[]>();
   const [circulo, setCirculo] = useState<any>();
   const [temporadas, setTemporadas] = useState<any[]>();
-  const [dados, setDados] = useState<Omit<Dados, "registrar" | "circulo" | "esporte" | "voltar" | "atualizar">>();
+  const [dados, setDados] = useState<Omit<Dados, "registrar" | "circulo" | "topo" | "esporte" | "voltar" | "atualizar">>();
   const [erro, setErro] = useState("");
-  const [verPerfil, setVerPerfil] = useState(false);
+  const [pagina, setPagina] = useState<Pagina>(sessionStorage.getItem(CONVITE) ? "circulos" : "inicio");
   const [gerenciando, setGerenciando] = useState(false);
   const [convidado, setConvidado] = useState(sessionStorage.getItem(CONVITE) ?? "");
   const falhou = (e: Error) => setErro(e.message);
@@ -197,8 +198,9 @@ export function Conta({ children }: { children: (d: Dados) => ReactNode }) {
     setCirculos(await Promise.all(lista.map(async c => ({ ...c,
       temporadaAtiva: (await api(`/circles/${c.id}/seasons`)).some((t: any) => t.status === "ATIVA") }))));
   };
+  const ir = (p: Pagina) => { voltar(); setPagina(p); };
   const voltar = () => {
-    setGerenciando(false); setCirculo(undefined); setTemporadas(undefined); setDados(undefined); setErro(""); location.hash = "";
+    setPagina("circulos"); setGerenciando(false); setCirculo(undefined); setTemporadas(undefined); setDados(undefined); setErro(""); location.hash = "";
     listarCirculos().catch(falhou);
   };
   const botaoVoltar = <button className="min-h-11 self-start rounded-button border-2 border-ink px-4 font-semibold" onClick={voltar}>← Meus círculos</button>;
@@ -226,7 +228,6 @@ export function Conta({ children }: { children: (d: Dados) => ReactNode }) {
       <h1 className="font-display text-[28px]">{titulo}</h1>
       {erro && <p role="alert" className="text-loss">{erro}</p>}
       {filhos}
-      {logado && <button className="h-11 underline" onClick={sair}>Sair</button>}
     </main>
   );
 
@@ -249,14 +250,11 @@ export function Conta({ children }: { children: (d: Dados) => ReactNode }) {
     </main>
   );
 
+  const tela = (): ReactNode => {
   const cartao = "rounded-card border-2 border-ink/20 bg-surface p-4";
-  if (!circulo && verPerfil) return <MeuPerfil voltar={() => setVerPerfil(false)} />;
-  if (!circulo) return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 p-4">
-      <div className="flex justify-end gap-2">
-        <button className="min-h-11 rounded-button border-2 border-ink px-4 font-semibold" onClick={() => setVerPerfil(true)}>Meu perfil</button>
-        <button className="min-h-11 rounded-button border-2 border-ink px-4 font-semibold" onClick={sair}>← Sair</button>
-      </div>
+  if (!circulo && pagina === "perfil") return <MeuPerfil voltar={() => setPagina("inicio")} />;
+  if (!circulo && pagina === "inicio") return (
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4">
       <header className="flex flex-col items-center gap-1 rounded-card bg-ocean p-6 text-center text-sand">
         <img src="/icon.svg" alt="" className="quica size-16" />
         <Logo className="text-5xl text-sand!" />
@@ -264,10 +262,23 @@ export function Conta({ children }: { children: (d: Dados) => ReactNode }) {
         <p>Sua areia. Seu círculo. Seu ranking.</p>
       </header>
       {erro && <p role="alert" className="font-semibold text-loss">{erro}</p>}
+      <button className={botao} onClick={() => setPagina("circulos")}>Ver meus círculos{circulos ? ` (${circulos.length})` : ""}</button>
+      <section className={cartao}>
+        <h2 className="font-display text-xl">Como funciona</h2>
+        <ol className="mt-2 list-decimal pl-5"><li>Crie um círculo e envie o convite.</li><li>Defina o período da temporada.</li><li>Registre os jogos e acompanhe o ranking.</li></ol>
+      </section>
+    </main>
+  );
+  if (!circulo) return (
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4">
+      <div className="flex items-center gap-3">
+        <button aria-label="Voltar" className="grid size-11 place-items-center rounded-button border-2 border-ink text-2xl" onClick={() => setPagina("inicio")}>←</button>
+        <h1 className="font-display text-[28px]">Seus círculos</h1>
+      </div>
+      {erro && <p role="alert" className="font-semibold text-loss">{erro}</p>}
       {convidado && <div className={cartao}><h2 className="mb-2 font-display text-xl">Você foi convidado</h2>
         <Form acao="Entrar no círculo" campos={[["codigoConvite", "Código de convite", "text", convidado]]}
           enviar={async v => { await api("/circles/join", v); sessionStorage.removeItem(CONVITE); setConvidado(""); await listarCirculos(); }} /></div>}
-      <h1 className="font-display text-[28px]">Seus círculos</h1>
       {!circulos ? <p>Carregando</p> : circulos.length === 0 ? <p className={cartao}>Você ainda não está em nenhum círculo. Crie um ou use um convite.</p> :
         <div className="grid gap-3 md:grid-cols-2">{circulos.map(c => (
           <button key={c.id} className={`${cartao} sobe text-left`} onClick={() => { setErro(""); setCirculo(c); }}>
@@ -281,10 +292,6 @@ export function Conta({ children }: { children: (d: Dados) => ReactNode }) {
         <div className={cartao}><Form acao="Entrar com convite" campos={[["codigoConvite", "Código de convite", "text"]]}
           enviar={v => api("/circles/join", v).then(listarCirculos)} /></div>
       </div>
-      <section className={cartao}>
-        <h2 className="font-display text-xl">Como funciona</h2>
-        <ol className="mt-2 list-decimal pl-5"><li>Crie um círculo e envie o convite.</li><li>Ative uma temporada.</li><li>Registre os jogos e acompanhe o ranking.</li></ol>
-      </section>
     </main>
   );
 
@@ -309,8 +316,9 @@ export function Conta({ children }: { children: (d: Dados) => ReactNode }) {
   </>);
 
   return <>
-    <div className="mx-auto flex w-full max-w-md flex-col gap-2 p-4 pb-0">{botaoGerenciar}{aviso}{convite}</div>
-    {erro && <p role="alert" className="px-4 text-loss">{erro}</p>}
-    {children({ ...dados, atualizar: carregar, circulo: circulo.nome, esporte: circulo.esporte, voltar, registrar: async n => { await api(`${base}/seasons/${ativa.id}/matches`, n); await carregar(); } })}
+    {children({ ...dados, atualizar: carregar, circulo: circulo.nome, topo: <>{botaoGerenciar}{aviso}{convite}{erro && <p role="alert" className="text-loss">{erro}</p>}</>, esporte: circulo.esporte, voltar, registrar: async n => { await api(`${base}/seasons/${ativa.id}/matches`, n); await carregar(); } })}
   </>;
+  };
+
+  return <Moldura atual={circulo ? "circulos" : pagina} ir={ir}>{tela()}</Moldura>;
 }
