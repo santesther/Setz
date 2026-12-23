@@ -1,5 +1,6 @@
 package br.com.voleiareia.match;
 
+import br.com.voleiareia.circle.Esporte;
 import br.com.voleiareia.season.Season;
 import br.com.voleiareia.shared.DomainException;
 import br.com.voleiareia.team.Team;
@@ -19,7 +20,6 @@ public class Match {
     @Column(name = "score_a") private int placarA;
     @Column(name = "score_b") private int placarB;
     @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "winner_team_id") private Team vencedora;
-    private int tipoPlacar;
     private String observacoes;
     private Long createdBy;
     private Instant createdAt;
@@ -30,21 +30,17 @@ public class Match {
         this.createdBy = createdBy; this.createdAt = createdAt;
     }
 
-    public void definirResultado(LocalDate data, Team a, Team b, int tipoPlacar, int placarA, int placarB, String obs) {
-        validarPlacar(tipoPlacar, placarA, placarB);
-        if (placarA < 0 || placarB < 0 || placarA > 99 || placarB > 99) throw DomainException.invalid("Placar inválido");
+    public void definirResultado(LocalDate data, Team a, Team b, int placarA, int placarB, String obs) {
+        validarPlacar(season.getCircle().getEsporte(), placarA, placarB);
         this.gameDate = data; this.duplaA = a; this.duplaB = b;
-        this.tipoPlacar = tipoPlacar;
         this.placarA = placarA; this.placarB = placarB;
         this.vencedora = placarA > placarB ? a : b;
         this.observacoes = obs;
     }
 
-    /** O vencedor faz exatamente o número de pontos do jogo. */
-    static void validarPlacar(int tipo, int a, int b) {
-        if (tipo != 10 && tipo != 15 && tipo != 21)
-            throw DomainException.invalid("Tipo de placar deve ser 10, 15 ou 21");
-        if (a < 0 || b < 0 || a == b || Math.max(a, b) != tipo)
-            throw DomainException.invalid("Placar %d x %d inválido para jogo de %d pontos".formatted(a, b, tipo));
+    static void validarPlacar(Esporte esporte, int a, int b) {
+        int max = esporte.placarMaximo();
+        if (a < 0 || b < 0 || a > max || b > max) throw DomainException.invalid("O placar vai de 0 a " + max);
+        if (a == b) throw DomainException.invalid("Empate não é permitido");
     }
 }

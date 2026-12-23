@@ -19,6 +19,10 @@ public interface SeasonRepository extends JpaRepository<Season, Long> {
 
     List<Season> findByCircleIdOrderByDataInicioDesc(Long circleId);
 
+    @Query(value = "select count(*) from matches where season_id = :id and (game_date < :inicio or game_date > :fim)",
+            nativeQuery = true)
+    long partidasFora(Long id, LocalDate inicio, LocalDate fim);
+
     boolean existsByCircleIdAndStatus(Long circleId, SeasonStatus status);
 
     @Query("select s.id as id, s.circle.id as circleId from Season s where s.status = 'ATIVA' and s.dataFim < :hoje")

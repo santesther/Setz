@@ -13,10 +13,10 @@ import org.springframework.transaction.annotation.*;
 @Transactional(readOnly = true)
 public class RankingService {
     public record Partida(Long id, LocalDate dataJogo, Long duplaAId, String duplaA, Long duplaBId, String duplaB,
-                          int tipoPlacar, int placarA, int placarB) {
+                          int placarA, int placarB) {
         static Partida of(RankingRepository.Jogo j) {
             return new Partida(j.getId(), j.getDataJogo(), j.getDuplaAId(), j.getDuplaA(),
-                    j.getDuplaBId(), j.getDuplaB(), j.getTipoPlacar(), j.getPlacarA(), j.getPlacarB());
+                    j.getDuplaBId(), j.getDuplaB(), j.getPlacarA(), j.getPlacarB());
         }
     }
     public record Relatorio(List<Estatistica> duplas, List<Estatistica> jogadores, List<Partida> jogosAcirrados,

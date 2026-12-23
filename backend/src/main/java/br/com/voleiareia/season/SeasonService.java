@@ -35,6 +35,16 @@ public class SeasonService {
     }
 
     @Transactional
+    public Season editar(Long circleId, Long seasonId, Long userId, String nome, LocalDate inicio, LocalDate fim) {
+        guard.admin(circleId, userId);
+        var season = travar(circleId, seasonId);
+        if (seasons.partidasFora(seasonId, inicio, fim) > 0)
+            throw DomainException.conflict("Há partidas registradas fora das novas datas");
+        season.editar(nome.trim(), inicio, fim, LocalDate.now(clock));
+        return season;
+    }
+
+    @Transactional
     public Season ativar(Long circleId, Long seasonId, Long userId) {
         guard.admin(circleId, userId);
         var season = travar(circleId, seasonId);

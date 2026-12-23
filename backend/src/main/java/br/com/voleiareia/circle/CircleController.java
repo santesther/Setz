@@ -14,9 +14,16 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController @RequestMapping("/circles")
 public class CircleController {
-    public record Criar(@NotBlank @Size(max = 100) String nome, boolean permiteRegistroPorMembros) {}
+    public record Criar(@NotBlank @Size(max = 100) String nome, @NotNull Esporte esporte, boolean permiteRegistroPorMembros) {}
     public record Entrar(@NotBlank String codigoConvite) {}
-    public record Resposta(Long id, String nome, Role papel, String codigoConvite) {}
+    public record Renomear(@NotBlank @Size(max = 100) String nome) {}
+    public record Situacao(@NotNull Boolean ativo) {}
+    public record Resposta(Long id, String nome, Role papel, String codigoConvite, Esporte esporte, boolean ativo) {
+        static Resposta of(Circle c, Role papel) {
+            return new Resposta(c.getId(), c.getNome(), papel, papel == Role.ADMIN ? c.getCodigoConvite() : null,
+                    c.getEsporte(), c.isAtivo());
+        }
+    }
 
     public record Membro(Long userId, String nome, Role papel) {}
 
@@ -36,17 +43,15 @@ public class CircleController {
     public Resposta criar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Criar r) {
         var codigo = new StringBuilder();
         for (int i = 0; i < 10; i++) codigo.append(ALFABETO.charAt(random.nextInt(ALFABETO.length())));
-        var circle = circles.save(new Circle(r.nome().trim(), codigo.toString(), r.permiteRegistroPorMembros()));
+        var circle = circles.save(new Circle(r.nome().trim(), r.esporte(), codigo.toString(), r.permiteRegistroPorMembros()));
         var user = users.getReferenceById(CurrentUser.id(jwt));
         members.save(new CircleMember(circle, user, Role.ADMIN));
-        return new Resposta(circle.getId(), circle.getNome(), Role.ADMIN, circle.getCodigoConvite());
+        return Resposta.of(circle, Role.ADMIN);
     }
 
     @GetMapping @Transactional(readOnly = true)
     public java.util.List<Resposta> meus(@AuthenticationPrincipal Jwt jwt) {
-        return members.doUsuario(CurrentUser.id(jwt)).stream().map(m -> new Resposta(m.getCircle().getId(),
-                m.getCircle().getNome(), m.getPapel(),
-                m.getPapel() == Role.ADMIN ? m.getCircle().getCodigoConvite() : null)).toList();
+        return members.doUsuario(CurrentUser.id(jwt)).stream().map(m -> Resposta.of(m.getCircle(), m.getPapel())).toList();
     }
 
     @GetMapping("/{circleId}/members") @Transactional(readOnly = true)
@@ -60,10 +65,36 @@ public class CircleController {
     public Resposta entrar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Entrar r) {
         var circle = circles.findByCodigoConvite(r.codigoConvite().trim().toUpperCase(java.util.Locale.ROOT))
                 .orElseThrow(() -> DomainException.notFound("Convite inválido"));
+        circle.exigirAtivo();
         Long userId = CurrentUser.id(jwt);
         var member = members.findByCircleIdAndUserId(circle.getId(), userId)
                 .orElseGet(() -> members.save(new CircleMember(circle, users.getReferenceById(userId), Role.MEMBRO)));
         member.reativar();
-        return new Resposta(circle.getId(), circle.getNome(), member.getPapel(), null);
+        return Resposta.of(circle, member.getPapel());
+    }
+
+    @PutMapping("/{circleId}") @Transactional
+    public Resposta renomear(@AuthenticationPrincipal Jwt jwt, @PathVariable Long circleId, @Valid @RequestBody Renomear r) {
+        var admin = guard.admin(circleId, CurrentUser.id(jwt));
+        admin.getCircle().renomear(r.nome().trim());
+        return Resposta.of(admin.getCircle(), admin.getPapel());
+    }
+
+    @PutMapping("/{circleId}/status") @Transactional
+    public Resposta situacao(@AuthenticationPrincipal Jwt jwt, @PathVariable Long circleId, @Valid @RequestBody Situacao r) {
+        var admin = guard.admin(circleId, CurrentUser.id(jwt));
+        admin.getCircle().definirAtivo(r.ativo());
+        return Resposta.of(admin.getCircle(), admin.getPapel());
+    }
+
+    /** Exclusão definitiva, na ordem exigida pelas chaves estrangeiras. */
+    @DeleteMapping("/{circleId}") @ResponseStatus(HttpStatus.NO_CONTENT) @Transactional
+    public void apagar(@AuthenticationPrincipal Jwt jwt, @PathVariable Long circleId) {
+        guard.admin(circleId, CurrentUser.id(jwt));
+        circles.apagarPartidas(circleId);
+        circles.apagarDuplas(circleId);
+        circles.apagarTemporadas(circleId);
+        circles.apagarMembros(circleId);
+        circles.apagarCirculo(circleId);
     }
 }

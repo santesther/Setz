@@ -19,7 +19,7 @@ public interface RankingRepository extends Repository<Match, Long> {
 
     interface Jogo {
         Long getId(); LocalDate getDataJogo(); Long getDuplaAId(); String getDuplaA();
-        Long getDuplaBId(); String getDuplaB(); Integer getTipoPlacar(); Integer getPlacarA(); Integer getPlacarB();
+        Long getDuplaBId(); String getDuplaB(); Integer getPlacarA(); Integer getPlacarB();
     }
 
     /** Cada partida vira duas linhas, uma sob a ótica de cada dupla. */
@@ -105,7 +105,7 @@ public interface RankingRepository extends Repository<Match, Long> {
             select m.id as "id", m.game_date as "dataJogo",
               a.id as "duplaAId", a1.nome || ' / ' || a2.nome as "duplaA",
               b.id as "duplaBId", b1.nome || ' / ' || b2.nome as "duplaB",
-              m.tipo_placar as "tipoPlacar", m.score_a as "placarA", m.score_b as "placarB"
+              m.score_a as "placarA", m.score_b as "placarB"
             from matches m
             join teams a on a.id = m.team_a_id
             join users a1 on a1.id = a.player1_id join users a2 on a2.id = a.player2_id

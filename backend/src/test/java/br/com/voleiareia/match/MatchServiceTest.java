@@ -38,7 +38,7 @@ class MatchServiceTest {
     }
 
     static Request request(long a, long b, long c, long d) {
-        return new Request(LocalDate.of(2026, 12, 20), 21, new Jogadores(a, b), new Jogadores(c, d), 21, 19, null);
+        return new Request(LocalDate.of(2026, 12, 20), new Jogadores(a, b), new Jogadores(c, d), 21, 19, null);
     }
 
     DomainException falha(Request r) {

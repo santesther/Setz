@@ -1,8 +1,18 @@
-export type Partida = { id: number; data: string; tipo: 10 | 15 | 21; a: [string, string]; b: [string, string]; pa: number; pb: number };
+export type Partida = { id: number; data: string; a: [string, string]; b: [string, string]; pa: number; pb: number };
 export type Linha = { id?: number; nome: string; v: number; d: number; saldo: number; aprov: number; seq: string };
 
-/** Mesma regra do backend: o vencedor faz exatamente o alvo. */
-export const placarValido = (tipo: number, a: number, b: number) => Math.max(a, b) === tipo && a !== b;
+export const ESPORTES = {
+  VOLEI: { nome: "Vôlei", icone: "🏐", max: 25, unidade: "ponto" },
+  FUTEVOLEI: { nome: "Futevôlei", icone: "🏐", max: 25, unidade: "ponto" },
+  BEACH_TENNIS: { nome: "Beach tennis", icone: "🎾", max: 99, unidade: "ponto" },
+  FUTSAL: { nome: "Futsal", icone: "⚽", max: 25, unidade: "gol" },
+  FUTEBOL: { nome: "Futebol", icone: "⚽", max: 25, unidade: "gol" },
+} as const;
+export type Esporte = keyof typeof ESPORTES;
+
+/** Mesma regra do backend: sem empate e até o máximo do esporte. */
+export const placarValido = (esporte: Esporte, a: number, b: number) =>
+  a !== b && Math.min(a, b) >= 0 && Math.max(a, b) <= ESPORTES[esporte].max;
 export const acirrado = (p: Partida) => Math.abs(p.pa - p.pb) <= 2;
 const chave = (d: string[]) => [...d].sort().join(" / ");
 

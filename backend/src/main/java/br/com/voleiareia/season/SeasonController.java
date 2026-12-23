@@ -30,6 +30,11 @@ public class SeasonController {
     Resposta criar(@PathVariable Long circleId, @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Criar r) {
         return Resposta.of(service.criar(circleId, CurrentUser.id(jwt), r.nome(), r.dataInicio(), r.dataFim()));
     }
+    @PutMapping("/{seasonId}")
+    Resposta editar(@PathVariable Long circleId, @PathVariable Long seasonId, @AuthenticationPrincipal Jwt jwt,
+                    @Valid @RequestBody Criar r) {
+        return Resposta.of(service.editar(circleId, seasonId, CurrentUser.id(jwt), r.nome(), r.dataInicio(), r.dataFim()));
+    }
     @PostMapping("/{seasonId}/activate")
     Resposta ativar(@PathVariable Long circleId, @PathVariable Long seasonId, @AuthenticationPrincipal Jwt jwt) {
         return Resposta.of(service.ativar(circleId, seasonId, CurrentUser.id(jwt)));

@@ -83,7 +83,7 @@ public class MatchService {
                 || data.isAfter(LocalDate.now(clock)))
             throw DomainException.invalid("Data do jogo fora do período ou no futuro");
         match.definirResultado(data, dupla(circleId, r.duplaA()), dupla(circleId, r.duplaB()),
-                r.tipoPlacar(), r.placarA(), r.placarB(), r.observacoes());
+                r.placarA(), r.placarB(), r.observacoes());
     }
 
     private Team dupla(Long circleId, Jogadores j) {
