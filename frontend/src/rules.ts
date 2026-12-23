@@ -3,8 +3,8 @@ export type Linha = { id?: number; nome: string; v: number; d: number; saldo: nu
 
 export const ESPORTES = {
   VOLEI: { nome: "Vôlei", icone: "🏐", max: 25, unidade: "ponto" },
-  FUTEVOLEI: { nome: "Futevôlei", icone: "🏐", max: 25, unidade: "ponto" },
-  BEACH_TENNIS: { nome: "Beach tennis", icone: "🎾", max: 99, unidade: "ponto" },
+  FUTEVOLEI: { nome: "Futevôlei", icone: "⚽", max: 25, unidade: "ponto" },
+  BEACH_TENNIS: { nome: "Beach tennis", icone: "🎾", max: 50, unidade: "ponto" },
   FUTSAL: { nome: "Futsal", icone: "⚽", max: 25, unidade: "gol" },
   FUTEBOL: { nome: "Futebol", icone: "⚽", max: 25, unidade: "gol" },
 } as const;
