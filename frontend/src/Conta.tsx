@@ -276,9 +276,9 @@ export function Conta({ children }: { children: (d: Dados) => ReactNode }) {
     {aviso}
     {convite}
     <p>Não há temporada ativa.</p>
+    {temporadas.filter(t => t.status === "PLANEJADA").map(t => <p key={t.id} className="rounded-card border-2 border-ink/20 bg-surface p-4">
+      <strong>{t.nome}</strong> começa em {t.dataInicio.split("-").reverse().join("/")} e será ativado automaticamente.</p>)}
     {circulo.papel === "ADMIN" && <>
-      {temporadas.filter(t => t.status === "PLANEJADA").map(t => <button key={t.id} className={botao}
-        onClick={() => api(`${base}/seasons/${t.id}/activate`, {}).then(listarTemporadas).catch(falhou)}>Ativar {t.nome}</button>)}
       {!temporadas.some(t => t.status !== "ENCERRADA") && <Form acao="Criar temporada" campos={[["nome", "Nome", "text"], ["dataInicio", "Início", "date"], ["dataFim", "Fim", "date"]]}
         enviar={v => api(`${base}/seasons`, v).then(listarTemporadas)} />}
     </>}

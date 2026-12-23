@@ -33,7 +33,11 @@ public class SeasonService {
         var admin = guard.admin(circleId, userId);
         if (seasons.existsByCircleIdAndStatusNot(circleId, SeasonStatus.ENCERRADA))
             throw DomainException.conflict("Este círculo já tem um período em aberto");
-        return seasons.save(new Season(admin.getCircle(), nome.trim(), inicio, fim));
+        var hoje = LocalDate.now(clock);
+        if (fim.isBefore(hoje)) throw DomainException.invalid("A data final já passou");
+        var season = new Season(admin.getCircle(), nome.trim(), inicio, fim);
+        if (!inicio.isAfter(hoje)) season.ativar(hoje);
+        return seasons.save(season);
     }
 
     @Transactional
@@ -42,7 +46,10 @@ public class SeasonService {
         var season = travar(circleId, seasonId);
         if (seasons.partidasFora(seasonId, inicio, fim) > 0)
             throw DomainException.conflict("Há partidas registradas fora das novas datas");
-        season.editar(nome.trim(), inicio, fim, LocalDate.now(clock));
+        var hoje = LocalDate.now(clock);
+        season.editar(nome.trim(), inicio, fim, hoje);
+        if (season.getStatus() == SeasonStatus.PLANEJADA && season.getCircle().isAtivo()
+                && !inicio.isAfter(hoje) && !fim.isBefore(hoje)) season.ativar(hoje);
         return season;
     }
 
@@ -71,6 +78,13 @@ public class SeasonService {
         var season = travar(circleId, seasonId);
         congelar(season);
         return season;
+    }
+
+    @Transactional
+    public void ativarNaData(Long circleId, Long seasonId) {
+        var season = travar(circleId, seasonId);
+        if (season.getStatus() == SeasonStatus.PLANEJADA && !seasons.existsByCircleIdAndStatus(circleId, SeasonStatus.ATIVA))
+            season.ativar(LocalDate.now(clock));
     }
 
     @Transactional

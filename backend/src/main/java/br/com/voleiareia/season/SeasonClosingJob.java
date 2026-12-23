@@ -16,11 +16,16 @@ class SeasonClosingJob {
         this.repo = repo; this.service = service; this.clock = clock;
     }
 
-    @Scheduled(cron = "0 5 * * * *", zone = "${app.zone}")
-    void encerrarVencidas() {
+    @Scheduled(cron = "5 * * * * *", zone = "${app.zone}") // a cada minuto
+    void atualizarPeriodos() {
         for (var s : repo.findVencidas(LocalDate.now(clock))) {
             try { service.encerrarVencida(s.getCircleId(), s.getId()); } // uma transação por período
             catch (RuntimeException e) { log.error("Falha ao encerrar período {}", s.getId(), e); }
+        }
+        // depois de encerrar, ativa os que começam hoje
+        for (var s : repo.findParaAtivar(LocalDate.now(clock))) {
+            try { service.ativarNaData(s.getCircleId(), s.getId()); }
+            catch (RuntimeException e) { log.error("Falha ao ativar período {}", s.getId(), e); }
         }
     }
 }

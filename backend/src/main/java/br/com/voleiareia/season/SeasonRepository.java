@@ -30,5 +30,10 @@ public interface SeasonRepository extends JpaRepository<Season, Long> {
     @Query("select s.id as id, s.circle.id as circleId from Season s where s.status = 'ATIVA' and s.dataFim < :hoje")
     List<Vencida> findVencidas(LocalDate hoje);
 
+    @Query("""
+            select s.id as id, s.circle.id as circleId from Season s
+            where s.status = 'PLANEJADA' and s.circle.ativo = true and s.dataInicio <= :hoje and s.dataFim >= :hoje""")
+    List<Vencida> findParaAtivar(LocalDate hoje);
+
     interface Vencida { Long getId(); Long getCircleId(); }
 }
