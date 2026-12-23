@@ -1,7 +1,7 @@
 package br.com.voleiareia.circle;
 
 public enum Esporte {
-    VOLEI(25), FUTEVOLEI(25), BEACH_TENNIS(99), FUTSAL(25), FUTEBOL(25);
+    VOLEI(25), FUTEVOLEI(25), BEACH_TENNIS(50), FUTSAL(25), FUTEBOL(25);
 
     private final int placarMaximo;
 
