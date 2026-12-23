@@ -23,6 +23,8 @@ public interface SeasonRepository extends JpaRepository<Season, Long> {
             nativeQuery = true)
     long partidasFora(Long id, LocalDate inicio, LocalDate fim);
 
+    boolean existsByCircleIdAndStatusNot(Long circleId, SeasonStatus status);
+
     boolean existsByCircleIdAndStatus(Long circleId, SeasonStatus status);
 
     @Query("select s.id as id, s.circle.id as circleId from Season s where s.status = 'ATIVA' and s.dataFim < :hoje")

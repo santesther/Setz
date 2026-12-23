@@ -31,6 +31,8 @@ public class SeasonService {
     @Transactional
     public Season criar(Long circleId, Long userId, String nome, LocalDate inicio, LocalDate fim) {
         var admin = guard.admin(circleId, userId);
+        if (seasons.existsByCircleIdAndStatusNot(circleId, SeasonStatus.ENCERRADA))
+            throw DomainException.conflict("Este círculo já tem um período em aberto");
         return seasons.save(new Season(admin.getCircle(), nome.trim(), inicio, fim));
     }
 
@@ -42,6 +44,15 @@ public class SeasonService {
             throw DomainException.conflict("Há partidas registradas fora das novas datas");
         season.editar(nome.trim(), inicio, fim, LocalDate.now(clock));
         return season;
+    }
+
+    @Transactional
+    public void apagar(Long circleId, Long seasonId, Long userId) {
+        guard.admin(circleId, userId);
+        var season = travar(circleId, seasonId);
+        if (season.getStatus() != SeasonStatus.PLANEJADA)
+            throw DomainException.conflict("Só um período planejado pode ser apagado");
+        seasons.delete(season);
     }
 
     @Transactional

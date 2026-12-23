@@ -97,20 +97,40 @@ function MeuPerfil({ voltar }: { voltar: () => void }) {
   );
 }
 
+function Confirmar({ titulo, texto, acao, digitar, fechar, confirmar }: {
+  titulo: string; texto: string; acao: string; digitar?: string; fechar: () => void; confirmar: () => void }) {
+  const [digitado, setDigitado] = useState("");
+  return (
+    <dialog ref={d => { if (d && !d.open) d.showModal(); }} onClose={fechar} aria-labelledby="confirmar-titulo"
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-card border-2 border-ink/20 bg-surface p-5 text-ink">
+      <h2 id="confirmar-titulo" className="font-display text-2xl">{titulo}</h2>
+      <p className="my-3">{texto}</p>
+      {digitar && <label className="mb-3 block text-sm font-semibold">Digite "{digitar}" para confirmar
+        <input className={campo} value={digitado} onChange={e => setDigitado(e.target.value)} /></label>}
+      <div className="grid grid-cols-2 gap-2">
+        <button className="min-h-13 rounded-button border-2 border-ink font-semibold" onClick={fechar}>Cancelar</button>
+        <button className="min-h-13 rounded-button bg-loss font-semibold text-surface disabled:opacity-40"
+          disabled={!!digitar && digitado.trim() !== digitar.trim()} onClick={() => { fechar(); confirmar(); }}>{acao}</button>
+      </div>
+    </dialog>
+  );
+}
+
 function Gerenciar({ circulo, temporadas, voltar, mudou, recarregar, apagou }: {
   circulo: any; temporadas: any[]; voltar: () => void; mudou: (c: any) => void; recarregar: () => Promise<void>; apagou: () => void }) {
   const [erro, setErro] = useState("");
+  const [pergunta, setPergunta] = useState<Omit<Parameters<typeof Confirmar>[0], "fechar">>();
   const base = `/circles/${circulo.id}`;
   const cartao = "rounded-card border-2 border-ink/20 bg-surface p-4";
   const contorno = "min-h-13 rounded-button border-2 px-4 font-semibold";
-  const alternar = () => {
-    if (circulo.ativo && !window.confirm("Desativar o círculo? Ele não aceitará novas partidas nem novos membros.")) return;
-    api(`${base}/status`, { ativo: !circulo.ativo }, "PUT").then(mudou).catch(e => setErro(e.message));
-  };
-  const apagar = () => {
-    const digitado = window.prompt(`Apagar é definitivo e remove partidas e ranking. Digite "${circulo.nome}" para confirmar.`);
-    if (digitado === circulo.nome) api(base, undefined, "DELETE").then(apagou).catch(e => setErro(e.message));
-  };
+  const falhou = (e: Error) => setErro(e.message);
+  const situacao = () => { api(`${base}/status`, { ativo: !circulo.ativo }, "PUT").then(mudou).catch(falhou); };
+  const alternar = () => !circulo.ativo ? situacao() : setPergunta({ titulo: "Desativar círculo?",
+    texto: "Ele não aceitará novas partidas nem novos membros. Você pode reativar depois.", acao: "Desativar", confirmar: situacao });
+  const apagar = () => setPergunta({ titulo: "Apagar círculo?", texto: "É definitivo e remove as partidas e o ranking.",
+    acao: "Apagar", digitar: circulo.nome, confirmar: () => { api(base, undefined, "DELETE").then(apagou).catch(falhou); } });
+  const apagarPeriodo = (t: any) => setPergunta({ titulo: "Apagar período?", texto: `O período "${t.nome}" ainda não tem partidas.`,
+    acao: "Apagar", confirmar: () => { api(`${base}/seasons/${t.id}`, undefined, "DELETE").then(recarregar).catch(falhou); } });
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 p-4">
       <div className="flex items-center gap-3">
@@ -121,9 +141,12 @@ function Gerenciar({ circulo, temporadas, voltar, mudou, recarregar, apagou }: {
       <section className={cartao}><Form acao="Salvar título" campos={[["nome", "Título do círculo", "text", circulo.nome]]}
         enviar={v => api(base, v, "PUT").then(mudou)} /></section>
       {temporadas.filter(t => t.status !== "ENCERRADA").map(t => (
-        <section key={t.id} className={cartao}><h2 className="mb-2 font-display text-xl">Período: {t.nome}</h2>
+        <section key={t.id} className={cartao}><h2 className="mb-2 font-display text-xl">Período: {t.nome} <span className="text-sm text-muted">({t.status === "ATIVA" ? "ativo" : "planejado"})</span></h2>
           <Form acao="Salvar período" campos={[["nome", "Nome", "text", t.nome], ["dataInicio", "Início", "date", t.dataInicio], ["dataFim", "Fim", "date", t.dataFim]]}
-            enviar={v => api(`${base}/seasons/${t.id}`, v, "PUT").then(recarregar)} /></section>))}
+            enviar={v => api(`${base}/seasons/${t.id}`, v, "PUT").then(recarregar)} />
+          {t.status === "PLANEJADA" && <button className="mt-2 min-h-11 w-full font-semibold text-loss underline" onClick={() => apagarPeriodo(t)}>Apagar período</button>}
+        </section>))}
+      {pergunta && <Confirmar {...pergunta} fechar={() => setPergunta(undefined)} />}
       <button className={`${contorno} border-ink`} onClick={alternar}>{circulo.ativo ? "Desativar círculo" : "Reativar círculo"}</button>
       <button className={`${contorno} border-loss text-loss`} onClick={apagar}>Apagar círculo</button>
     </main>
@@ -256,8 +279,8 @@ export function Conta({ children }: { children: (d: Dados) => ReactNode }) {
     {circulo.papel === "ADMIN" && <>
       {temporadas.filter(t => t.status === "PLANEJADA").map(t => <button key={t.id} className={botao}
         onClick={() => api(`${base}/seasons/${t.id}/activate`, {}).then(listarTemporadas).catch(falhou)}>Ativar {t.nome}</button>)}
-      <Form acao="Criar temporada" campos={[["nome", "Nome", "text"], ["dataInicio", "Início", "date"], ["dataFim", "Fim", "date"]]}
-        enviar={v => api(`${base}/seasons`, v).then(listarTemporadas)} />
+      {!temporadas.some(t => t.status !== "ENCERRADA") && <Form acao="Criar temporada" campos={[["nome", "Nome", "text"], ["dataInicio", "Início", "date"], ["dataFim", "Fim", "date"]]}
+        enviar={v => api(`${base}/seasons`, v).then(listarTemporadas)} />}
     </>}
   </>);
 
