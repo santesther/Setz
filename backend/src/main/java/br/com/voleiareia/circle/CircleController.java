@@ -64,7 +64,7 @@ public class CircleController {
     @PostMapping("/join") @Transactional
     public Resposta entrar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Entrar r) {
         var circle = circles.findByCodigoConvite(r.codigoConvite().trim().toUpperCase(java.util.Locale.ROOT))
-                .orElseThrow(() -> DomainException.notFound("Convite inválido"));
+                .orElseThrow(() -> DomainException.notFound("Não encontramos esse convite. Confira o código e tente de novo."));
         circle.exigirAtivo();
         Long userId = CurrentUser.id(jwt);
         var member = members.findByCircleIdAndUserId(circle.getId(), userId)

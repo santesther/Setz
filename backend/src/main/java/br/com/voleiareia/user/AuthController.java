@@ -46,10 +46,10 @@ public class AuthController {
     Perfil register(@Valid @RequestBody Register r) {
         String email = r.email().toLowerCase(Locale.ROOT);
         int altura = r.alturaMetros() * 100 + r.alturaCentimetros();
-        if (altura < 50 || altura > 260) throw DomainException.invalid("Altura fora do intervalo permitido");
+        if (altura < 50 || altura > 260) throw DomainException.invalid("Confira a altura. Ela deve estar entre 0,50 m e 2,60 m.");
         if (r.senha().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
-            throw DomainException.invalid("Senha longa demais");
-        if (users.existsByEmail(email)) throw DomainException.conflict("E-mail já cadastrado");
+            throw DomainException.invalid("Essa senha é longa demais. Use uma mais curta.");
+        if (users.existsByEmail(email)) throw DomainException.conflict("Já existe uma conta com esse e-mail. Tente entrar.");
         return perfil(users.save(new User(r.nome().trim(), email, encoder.encode(r.senha()), r.dataNascimento(), altura)));
     }
 
@@ -57,7 +57,7 @@ public class AuthController {
     Token login(@Valid @RequestBody Login r) {
         User user = users.findByEmail(r.email().toLowerCase(Locale.ROOT))
                 .filter(u -> encoder.matches(r.senha(), u.getSenhaHash()))
-                .orElseThrow(() -> DomainException.unauthorized("Credenciais inválidas"));
+                .orElseThrow(() -> DomainException.unauthorized("E-mail ou senha incorretos."));
         Instant now = clock.instant();
         var claims = JwtClaimsSet.builder().subject(user.getId().toString())
                 .issuedAt(now).expiresAt(now.plus(expiration)).build();
@@ -76,7 +76,7 @@ public class AuthController {
     public Perfil editar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Editar r) {
         User user = users.findById(CurrentUser.id(jwt)).orElseThrow(() -> DomainException.notFound("Usuário não encontrado"));
         String email = r.email().toLowerCase(Locale.ROOT);
-        if (!email.equals(user.getEmail()) && users.existsByEmail(email)) throw DomainException.conflict("E-mail já cadastrado");
+        if (!email.equals(user.getEmail()) && users.existsByEmail(email)) throw DomainException.conflict("Já existe uma conta com esse e-mail. Tente entrar.");
         user.atualizar(r.nome().trim(), email, r.dataNascimento(), r.alturaCm());
         return perfil(user);
     }
@@ -84,9 +84,9 @@ public class AuthController {
     @PutMapping("/users/me/password") @ResponseStatus(HttpStatus.NO_CONTENT) @Transactional
     public void trocarSenha(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Senha r) {
         User user = users.findById(CurrentUser.id(jwt)).orElseThrow(() -> DomainException.notFound("Usuário não encontrado"));
-        if (!encoder.matches(r.senhaAtual(), user.getSenhaHash())) throw DomainException.invalid("Senha atual incorreta");
+        if (!encoder.matches(r.senhaAtual(), user.getSenhaHash())) throw DomainException.invalid("A senha atual não confere.");
         if (r.novaSenha().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
-            throw DomainException.invalid("Senha longa demais");
+            throw DomainException.invalid("Essa senha é longa demais. Use uma mais curta.");
         user.trocarSenha(encoder.encode(r.novaSenha()));
     }
 

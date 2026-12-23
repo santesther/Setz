@@ -28,12 +28,32 @@ const centimetros = (v: string) => Number(v.replace(/\D/g, ""));
 /** Hoje, ou a data já salva quando ela é anterior. */
 const minimo = (salva?: string) => { const hoje = new Date().toLocaleDateString("sv-SE"); return salva && salva < hoje ? salva : hoje; };
 
+/** Mensagem do próprio app no lugar do balão padrão do navegador. */
+function problema(form: HTMLFormElement) {
+  for (const el of Array.from(form.elements) as HTMLInputElement[]) {
+    if (!el.name || el.validity.valid) continue;
+    const rotulo = el.closest("label")?.firstChild?.textContent ?? "este campo";
+    if (el.validity.valueMissing) return `Preencha o campo "${rotulo}".`;
+    if (el.type === "email") return "Digite um e-mail válido, como nome@exemplo.com.";
+    if (el.validity.rangeUnderflow) return `Em "${rotulo}", escolha uma data a partir de hoje.`;
+    if (el.inputMode === "numeric") return "Digite os três números da altura, como 1,61.";
+    return `Confira o campo "${rotulo}".`;
+  }
+  const valor = (n: string) => (form.elements.namedItem(n) as HTMLInputElement | null)?.value;
+  const inicio = valor("dataInicio"), fim = valor("dataFim"), nova = valor("novaSenha"), senha = valor("senha") ?? nova;
+  if (inicio && fim && fim < inicio) return "A data final não pode ser anterior à data de início. Escolha uma data final igual ou posterior.";
+  if (senha && senha.length < 8 && (nova !== undefined || valor("nome") !== undefined)) return "A senha precisa ter pelo menos 8 caracteres.";
+  return "";
+}
+
 export function Form({ campos, acao, enviar }: { campos: [string, string, string, string?][]; acao: string; enviar: (v: Record<string, string>) => Promise<unknown> }) {
   const [erro, setErro] = useState("");
   const [ok, setOk] = useState(false);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); setErro(""); setOk(false);
     const form = e.currentTarget;
+    const falta = problema(form);
+    if (falta) return setErro(falta);
     try {
       await enviar(Object.fromEntries(new FormData(form)) as Record<string, string>);
       setOk(true); if (campos.some(c => c[2] === "password")) form.reset();
@@ -41,7 +61,7 @@ export function Form({ campos, acao, enviar }: { campos: [string, string, string
     catch (x) { setErro((x as Error).message); }
   };
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2">
+    <form noValidate onSubmit={submit} className="flex flex-col gap-2">
       {campos.map(([nome, rotulo, tipo, valor]) => <label key={nome} className="text-sm font-semibold">{rotulo}{tipo === "esporte"
         ? <select name={nome} className={`${campo} mt-2 block`}>{Object.entries(ESPORTES).map(([id, e]) => <option key={id} value={id}>{e.icone} {e.nome}</option>)}</select>
         : <input name={nome} defaultValue={valor} required className={campo}

@@ -69,19 +69,19 @@ public class MatchService {
     private void autorizar(CircleMember actor, Long userId, List<Long> participantes) {
         if (actor.getPapel() == Role.ADMIN) return;
         if (!actor.getCircle().isPermiteRegistroPorMembros() || !participantes.contains(userId))
-            throw DomainException.forbidden("Você não pode alterar esta partida");
+            throw DomainException.forbidden("Você só pode alterar partidas em que jogou.");
     }
 
     private void aplicar(Match match, Long circleId, Season season, Request r) {
         var jogadores = ids(r);
         if (jogadores.stream().distinct().count() != 4)
-            throw DomainException.invalid("A partida exige quatro jogadores diferentes");
+            throw DomainException.invalid("Escolha quatro pessoas diferentes para a partida.");
         if (members.findAtivos(circleId, jogadores).size() != 4)
-            throw DomainException.invalid("Todos os jogadores precisam ser membros ativos do círculo");
+            throw DomainException.invalid("Todos os jogadores precisam fazer parte do círculo.");
         var data = r.dataJogo();
         if (data.isBefore(season.getDataInicio()) || data.isAfter(season.getDataFim())
                 || data.isAfter(LocalDate.now(clock)))
-            throw DomainException.invalid("Data do jogo fora do período ou no futuro");
+            throw DomainException.invalid("A data do jogo precisa estar dentro do período e não pode ser futura.");
         match.definirResultado(data, dupla(circleId, r.duplaA()), dupla(circleId, r.duplaB()),
                 r.placarA(), r.placarB(), r.observacoes());
     }

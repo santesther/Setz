@@ -32,10 +32,10 @@ public class SeasonService {
     public Season criar(Long circleId, Long userId, String nome, LocalDate inicio, LocalDate fim) {
         var admin = guard.admin(circleId, userId);
         if (seasons.existsByCircleIdAndStatusNot(circleId, SeasonStatus.ENCERRADA))
-            throw DomainException.conflict("Este círculo já tem um período em aberto");
+            throw DomainException.conflict("Este círculo já tem um período. Edite o atual ou espere ele terminar.");
         var hoje = LocalDate.now(clock);
         if (inicio.isBefore(hoje) || fim.isBefore(hoje))
-            throw DomainException.invalid("As datas não podem ser anteriores a hoje");
+            throw DomainException.invalid("Escolha datas a partir de hoje.");
         var season = new Season(admin.getCircle(), nome.trim(), inicio, fim);
         if (!inicio.isAfter(hoje)) season.ativar(hoje);
         return seasons.save(season);
@@ -46,7 +46,7 @@ public class SeasonService {
         guard.admin(circleId, userId);
         var season = travar(circleId, seasonId);
         if (seasons.partidasFora(seasonId, inicio, fim) > 0)
-            throw DomainException.conflict("Há partidas registradas fora das novas datas");
+            throw DomainException.conflict("Já existem partidas fora dessas datas. Escolha um intervalo que inclua todas elas.");
         var hoje = LocalDate.now(clock);
         season.editar(nome.trim(), inicio, fim, hoje);
         if (season.getStatus() == SeasonStatus.PLANEJADA && season.getCircle().isAtivo()

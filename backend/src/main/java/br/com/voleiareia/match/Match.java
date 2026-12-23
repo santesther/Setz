@@ -41,6 +41,6 @@ public class Match {
     static void validarPlacar(Esporte esporte, int a, int b) {
         int max = esporte.placarMaximo();
         if (a < 0 || b < 0 || a > max || b > max) throw DomainException.invalid("O placar vai de 0 a " + max);
-        if (a == b) throw DomainException.invalid("Empate não é permitido");
+        if (a == b) throw DomainException.invalid("A partida não pode terminar empatada. Ajuste o placar.");
     }
 }

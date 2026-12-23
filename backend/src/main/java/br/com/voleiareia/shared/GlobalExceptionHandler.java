@@ -19,7 +19,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({DataIntegrityViolationException.class, OptimisticLockingFailureException.class})
     ProblemDetail conflict(Exception e) { // nunca expõe o SQL ao cliente
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Conflito de dados. Recarregue e tente novamente.");
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Essa informação mudou enquanto você editava. Atualize a página e tente de novo.");
     }
 
     @Override

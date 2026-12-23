@@ -19,7 +19,7 @@ public class AccessGuard {
 
     public CircleMember admin(Long circleId, Long userId) {
         var m = member(circleId, userId);
-        if (m.getPapel() != Role.ADMIN) throw DomainException.forbidden("Ação restrita ao administrador");
+        if (m.getPapel() != Role.ADMIN) throw DomainException.forbidden("Só quem criou o círculo pode fazer isso.");
         return m;
     }
 }

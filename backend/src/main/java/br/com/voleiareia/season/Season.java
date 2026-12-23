@@ -18,7 +18,7 @@ public class Season {
     private String relatorioFinal;
 
     public Season(Circle circle, String nome, LocalDate inicio, LocalDate fim) {
-        if (fim.isBefore(inicio)) throw DomainException.invalid("dataFim anterior a dataInicio");
+        if (fim.isBefore(inicio)) throw DomainException.invalid("A data final não pode ser anterior à data de início. Escolha uma data final igual ou posterior.");
         circle.exigirAtivo();
         this.circle = circle; this.nome = nome; this.dataInicio = inicio; this.dataFim = fim;
         this.status = SeasonStatus.PLANEJADA;
@@ -28,7 +28,7 @@ public class Season {
         circle.exigirAtivo();
         if (status != SeasonStatus.PLANEJADA) throw DomainException.conflict("Só períodos planejados podem ser ativados");
         if (hoje.isBefore(dataInicio) || hoje.isAfter(dataFim))
-            throw DomainException.invalid("Hoje está fora do intervalo do período");
+            throw DomainException.invalid("Esse período só pode ser ativado entre as datas de início e fim.");
         status = SeasonStatus.ATIVA;
     }
 
@@ -36,17 +36,17 @@ public class Season {
     public void exigirAberta(LocalDate hoje) {
         circle.exigirAtivo();
         if (status != SeasonStatus.ATIVA || hoje.isAfter(dataFim))
-            throw DomainException.conflict("O período não está ativo");
+            throw DomainException.conflict("Não há um período em andamento para registrar ou alterar partidas.");
     }
 
     public void editar(String nome, LocalDate inicio, LocalDate fim, LocalDate hoje) {
         if (status == SeasonStatus.ENCERRADA) throw DomainException.conflict("Período encerrado não pode ser editado");
-        if (fim.isBefore(inicio)) throw DomainException.invalid("A data final é anterior à inicial");
+        if (fim.isBefore(inicio)) throw DomainException.invalid("A data final não pode ser anterior à data de início. Escolha uma data final igual ou posterior.");
         // o início já gravado pode continuar no passado; só uma data nova é recusada
         if (fim.isBefore(hoje) || (!inicio.equals(dataInicio) && inicio.isBefore(hoje)))
-            throw DomainException.invalid("As datas não podem ser anteriores a hoje");
+            throw DomainException.invalid("Escolha datas a partir de hoje.");
         if (status == SeasonStatus.ATIVA && (hoje.isBefore(inicio) || hoje.isAfter(fim)))
-            throw DomainException.invalid("O período ativo precisa incluir a data de hoje");
+            throw DomainException.invalid("Como o período já está em andamento, o dia de hoje precisa estar entre as datas.");
         this.nome = nome; this.dataInicio = inicio; this.dataFim = fim;
     }
 
