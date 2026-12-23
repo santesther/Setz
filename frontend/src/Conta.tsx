@@ -16,6 +16,10 @@ const linha = (e: any): Linha => ({ id: e.id, nome: e.nome, v: e.vitorias, d: e.
 const jogo = (m: any): Partida => ({ id: m.id, data: m.dataJogo, tipo: m.tipoPlacar,
   a: m.duplaA.split(" / "), b: m.duplaB.split(" / "), pa: m.placarA, pb: m.placarB });
 
+/** 161 → "1,61": só dígitos, no máximo três. */
+const metros = (v: string) => { const d = v.replace(/\D/g, "").slice(0, 3); return d.length > 1 ? `${d[0]},${d.slice(1)}` : d; };
+const centimetros = (v: string) => Number(v.replace(/\D/g, ""));
+
 export function Form({ campos, acao, enviar }: { campos: [string, string, string, string?][]; acao: string; enviar: (v: Record<string, string>) => Promise<unknown> }) {
   const [erro, setErro] = useState("");
   const [ok, setOk] = useState(false);
@@ -30,7 +34,11 @@ export function Form({ campos, acao, enviar }: { campos: [string, string, string
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
-      {campos.map(([nome, rotulo, tipo, valor]) => <label key={nome} className="text-sm font-semibold">{rotulo}<input name={nome} type={tipo} defaultValue={valor} required className={campo} /></label>)}
+      {campos.map(([nome, rotulo, tipo, valor]) => <label key={nome} className="text-sm font-semibold">{rotulo}<input name={nome} defaultValue={valor} required className={campo}
+        {...(tipo === "altura"
+          ? { type: "text", inputMode: "numeric" as const, placeholder: "1,61", pattern: "\\d,\\d\\d", title: "Digite os três números da altura, como 1,61",
+              onInput: (e: FormEvent<HTMLInputElement>) => { e.currentTarget.value = metros(e.currentTarget.value); } }
+          : { type: tipo })} /></label>)}
       <button className={botao}>{acao}</button>
       {erro && <p role="alert" className="font-semibold text-loss">{erro}</p>}
       {ok && acao.startsWith("Salvar") && <p role="status" className="font-semibold text-win">Alterações salvas.</p>}
@@ -55,6 +63,32 @@ function Convite({ nome, codigo }: { nome: string; codigo: string }) {
   );
 }
 
+function MeuPerfil({ voltar }: { voltar: () => void }) {
+  const [eu, setEu] = useState<Dados["eu"]>();
+  const [erro, setErro] = useState("");
+  useEffect(() => { api("/users/me").then(setEu).catch(e => setErro(e.message)); }, []);
+  const cartao = "rounded-card border-2 border-ink/20 bg-surface p-4";
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 p-4">
+      <div className="flex items-center gap-3">
+        <button aria-label="Voltar" className="grid size-11 place-items-center rounded-button border-2 border-ink text-2xl" onClick={voltar}>←</button>
+        <h1 className="font-display text-[28px]">Meu perfil</h1>
+      </div>
+      {erro && <p role="alert" className="text-loss">{erro}</p>}
+      {!eu ? !erro && <p>Carregando</p> : <>
+        <section className={cartao}><h2 className="mb-2 font-display text-xl">Meus dados</h2>
+          <Form acao="Salvar dados" campos={[["nome", "Nome", "text", eu.nome], ["email", "E-mail", "email", eu.email],
+            ["dataNascimento", "Data de nascimento", "date", eu.dataNascimento], ["alturaCm", "Altura (m)", "altura", metros(String(eu.alturaCm).padStart(3, "0"))]]}
+            enviar={v => api("/users/me", { ...v, alturaCm: centimetros(v.alturaCm) }, "PUT")} /></section>
+        <section className={cartao}><h2 className="mb-2 font-display text-xl">Trocar senha</h2>
+          <Form acao="Salvar nova senha" campos={[["senhaAtual", "Senha atual", "password"], ["novaSenha", "Nova senha (mínimo 8 caracteres)", "password"]]}
+            enviar={v => api("/users/me/password", v, "PUT")} /></section>
+      </>}
+      <button className="min-h-13 rounded-button border-2 border-ink font-semibold" onClick={sair}>Sair da conta</button>
+    </main>
+  );
+}
+
 export function Conta({ children }: { children: (d: Dados) => ReactNode }) {
   const [logado, setLogado] = useState(!!localStorage.getItem("token"));
   const [novo, setNovo] = useState(false);
@@ -63,6 +97,7 @@ export function Conta({ children }: { children: (d: Dados) => ReactNode }) {
   const [temporadas, setTemporadas] = useState<any[]>();
   const [dados, setDados] = useState<Omit<Dados, "registrar" | "circulo" | "voltar" | "atualizar">>();
   const [erro, setErro] = useState("");
+  const [verPerfil, setVerPerfil] = useState(false);
   const falhou = (e: Error) => setErro(e.message);
   const ativa = temporadas?.find(t => t.status === "ATIVA");
   const base = `/circles/${circulo?.id}`;
@@ -90,7 +125,7 @@ export function Conta({ children }: { children: (d: Dados) => ReactNode }) {
 
   const entrar = async (v: Record<string, string>) => {
     if (novo) {
-      const h = Number(v.altura);
+      const h = centimetros(v.altura);
       await api("/auth/register", { ...v, alturaMetros: Math.floor(h / 100), alturaCentimetros: h % 100 });
     }
     localStorage.setItem("token", (await api("/auth/login", { email: v.email, senha: v.senha })).accessToken);
@@ -116,7 +151,7 @@ export function Conta({ children }: { children: (d: Dados) => ReactNode }) {
       <section className="sobe flex w-full max-w-sm flex-col gap-3 rounded-card border-2 border-ink/20 bg-surface p-5">
         <h1 className="text-center font-display text-2xl">{novo ? "Criar conta" : "Entrar"}</h1>
         <Form key={String(novo)} acao={novo ? "Criar conta" : "Entrar"} enviar={entrar} campos={[
-          ...(novo ? [["nome", "Nome", "text"], ["dataNascimento", "Data de nascimento", "date"], ["altura", "Altura em cm", "number"]] as [string, string, string][] : []),
+          ...(novo ? [["nome", "Nome", "text"], ["dataNascimento", "Data de nascimento", "date"], ["altura", "Altura (m)", "altura"]] as [string, string, string][] : []),
           ["email", "E-mail", "email"], ["senha", "Senha (mínimo 8 caracteres)", "password"]]} />
         <button className="h-11 underline" onClick={() => setNovo(!novo)}>{novo ? "Já tenho conta" : "Criar conta"}</button>
       </section>
@@ -124,12 +159,16 @@ export function Conta({ children }: { children: (d: Dados) => ReactNode }) {
   );
 
   const cartao = "rounded-card border-2 border-ink/20 bg-surface p-4";
+  if (!circulo && verPerfil) return <MeuPerfil voltar={() => setVerPerfil(false)} />;
   if (!circulo) return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 p-4">
-      <button className="min-h-11 self-start rounded-button border-2 border-ink px-4 font-semibold" onClick={sair}>← Sair</button>
+      <div className="flex justify-end gap-2">
+        <button className="min-h-11 rounded-button border-2 border-ink px-4 font-semibold" onClick={() => setVerPerfil(true)}>Meu perfil</button>
+        <button className="min-h-11 rounded-button border-2 border-ink px-4 font-semibold" onClick={sair}>← Sair</button>
+      </div>
       <header className="flex flex-col items-center gap-1 rounded-card bg-ocean p-6 text-center text-sand">
         <img src="/icon.svg" alt="" className="quica size-16" />
-        <p className="font-display text-5xl">set<span className="text-crown">z</span></p>
+        <Logo className="text-5xl text-sand!" />
         <p className="font-display text-2xl">Todo ponto conta.</p>
         <p>Sua areia. Seu círculo. Seu ranking.</p>
       </header>
