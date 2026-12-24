@@ -1,9 +1,8 @@
 ![Banner do app](frontend/public/banner_setz.jpeg)
 
-[Website][docs].
-
-[docs]: https://setz.sweetdev.site
-
+<p align="center">
+  <a href="https://setz.sweetdev.site/">Website</a>
+</p>
 # Setz
 
 - `backend/`: API (Java 21, Spring Boot). Detalhes em `backend/README.md`.
