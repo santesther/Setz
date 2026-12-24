@@ -74,32 +74,35 @@ public class MatchService {
 
     private void aplicar(Match match, Long circleId, Season season, Request r) {
         var jogadores = ids(r);
-        if (jogadores.stream().distinct().count() != 4)
-            throw DomainException.invalid("Escolha quatro pessoas diferentes para a partida.");
-        if (members.findAtivos(circleId, jogadores).size() != 4)
+        int porTime = season.getCircle().getEsporte().jogadoresPorTime();
+        if (r.timeA().size() != porTime || r.timeB().size() != porTime)
+            throw DomainException.invalid("Escolha " + porTime + " jogadores para cada lado.");
+        if (jogadores.stream().distinct().count() != porTime * 2)
+            throw DomainException.invalid("A mesma pessoa não pode aparecer duas vezes na partida.");
+        if (members.findAtivos(circleId, jogadores).size() != porTime * 2)
             throw DomainException.invalid("Todos os jogadores precisam fazer parte do círculo.");
         var data = r.dataJogo();
         if (data.isBefore(season.getDataInicio()) || data.isAfter(season.getDataFim())
                 || data.isAfter(LocalDate.now(clock)))
             throw DomainException.invalid("A data do jogo precisa estar dentro do período e não pode ser futura.");
-        match.definirResultado(data, dupla(circleId, r.duplaA()), dupla(circleId, r.duplaB()),
+        match.definirResultado(data, time(circleId, r.timeA()), time(circleId, r.timeB()),
                 r.placarA(), r.placarB(), r.observacoes());
     }
 
-    private Team dupla(Long circleId, Jogadores j) {
-        long p1 = Math.min(j.jogador1Id(), j.jogador2Id());
-        long p2 = Math.max(j.jogador1Id(), j.jogador2Id());
-        teams.insertIfAbsent(circleId, p1, p2);
-        return teams.findByCircleIdAndPlayer1IdAndPlayer2Id(circleId, p1, p2).orElseThrow();
+    /** A ordem dos jogadores não importa: a chave é sempre crescente. */
+    private Team time(Long circleId, List<Long> jogadores) {
+        var chave = jogadores.stream().sorted().map(String::valueOf).collect(java.util.stream.Collectors.joining("-"));
+        teams.insertIfAbsent(circleId, chave);
+        jogadores.forEach(id -> teams.insertPlayer(circleId, chave, id));
+        return teams.findByCircleIdAndChave(circleId, chave).orElseThrow();
     }
 
     private static List<Long> ids(Request r) {
-        return List.of(r.duplaA().jogador1Id(), r.duplaA().jogador2Id(),
-                r.duplaB().jogador1Id(), r.duplaB().jogador2Id());
+        return Stream.concat(r.timeA().stream(), r.timeB().stream()).toList();
     }
 
     private static List<Long> ids(Match m) {
         return Stream.of(m.getDuplaA(), m.getDuplaB())
-                .flatMap(t -> Stream.of(t.getPlayer1().getId(), t.getPlayer2().getId())).toList();
+                .flatMap(t -> t.getJogadores().stream().map(br.com.voleiareia.user.User::getId)).toList();
     }
 }

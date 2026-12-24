@@ -41,6 +41,7 @@ public class CircleController {
 
     @PostMapping @ResponseStatus(HttpStatus.CREATED) @Transactional
     public Resposta criar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Criar r) {
+        if (r.esporte() == Esporte.FUTEBOL) throw DomainException.invalid("O futebol não está disponível no momento.");
         var codigo = new StringBuilder();
         for (int i = 0; i < 10; i++) codigo.append(ALFABETO.charAt(random.nextInt(ALFABETO.length())));
         var circle = circles.save(new Circle(r.nome().trim(), r.esporte(), codigo.toString(), r.permiteRegistroPorMembros()));

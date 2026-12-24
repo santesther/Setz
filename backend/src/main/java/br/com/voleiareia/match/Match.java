@@ -41,6 +41,9 @@ public class Match {
     static void validarPlacar(Esporte esporte, int a, int b) {
         int max = esporte.placarMaximo();
         if (a < 0 || b < 0 || a > max || b > max) throw DomainException.invalid("O placar vai de 0 a " + max);
+        var passos = java.util.List.of(0, 15, 30, 40, 50);
+        if (esporte == Esporte.BEACH_TENNIS && !(passos.contains(a) && passos.contains(b)))
+            throw DomainException.invalid("No beach tennis, os pontos são 0, 15, 30, 40 ou 50.");
         if (a == b) throw DomainException.invalid("A partida não pode terminar empatada. Ajuste o placar.");
     }
 }

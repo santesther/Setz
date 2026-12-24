@@ -1,17 +1,14 @@
 package br.com.voleiareia.match;
 
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.time.LocalDate;
 
 public final class MatchDtos {
     private MatchDtos() {}
 
-    public record Jogadores(@NotNull Long jogador1Id, @NotNull Long jogador2Id) {}
-
     public record Request(@NotNull LocalDate dataJogo,
-                          @NotNull @Valid Jogadores duplaA,
-                          @NotNull @Valid Jogadores duplaB,
+                          @NotNull java.util.List<@NotNull Long> timeA,
+                          @NotNull java.util.List<@NotNull Long> timeB,
                           @NotNull @Min(0) @Max(99) Integer placarA,
                           @NotNull @Min(0) @Max(99) Integer placarB,
                           @Size(max = 500) String observacoes) {}

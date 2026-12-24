@@ -1,18 +1,29 @@
-export type Partida = { id: number; data: string; a: [string, string]; b: [string, string]; pa: number; pb: number };
+export type Partida = { id: number; data: string; a: string[]; b: string[]; pa: number; pb: number };
 export type Linha = { id?: number; nome: string; v: number; d: number; saldo: number; aprov: number; seq: string };
 
-export const ESPORTES = {
-  VOLEI: { nome: "Vôlei", icone: "🏐", max: 25, unidade: "ponto" },
-  FUTEVOLEI: { nome: "Futevôlei", icone: "⚽", max: 25, unidade: "ponto" },
-  BEACH_TENNIS: { nome: "Beach tennis", icone: "🎾", max: 50, unidade: "ponto" },
-  FUTSAL: { nome: "Futsal", icone: "⚽", max: 25, unidade: "gol" },
-  FUTEBOL: { nome: "Futebol", icone: "⚽", max: 25, unidade: "gol" },
-} as const;
-export type Esporte = keyof typeof ESPORTES;
+export type Esporte = "VOLEI" | "FUTEVOLEI" | "BEACH_TENNIS" | "FUTSAL" | "FUTEBOL";
+type Regra = { nome: string; icone: string; max: number; unidade: "ponto" | "gol"; jogadores: number; passos?: number[]; oculto?: boolean };
 
-/** Mesma regra do backend: sem empate e até o máximo do esporte. */
-export const placarValido = (esporte: Esporte, a: number, b: number) =>
-  a !== b && Math.min(a, b) >= 0 && Math.max(a, b) <= ESPORTES[esporte].max;
+export const ESPORTES: Record<Esporte, Regra> = {
+  VOLEI: { nome: "Vôlei", icone: "🏐", max: 25, unidade: "ponto", jogadores: 2 },
+  FUTEVOLEI: { nome: "Futevôlei", icone: "⚽", max: 25, unidade: "ponto", jogadores: 2 },
+  BEACH_TENNIS: { nome: "Beach tennis", icone: "🎾", max: 50, unidade: "ponto", jogadores: 2, passos: [0, 15, 30, 40, 50] },
+  FUTSAL: { nome: "Futsal", icone: "⚽", max: 25, unidade: "gol", jogadores: 5 },
+  FUTEBOL: { nome: "Futebol", icone: "⚽", max: 25, unidade: "gol", jogadores: 2, oculto: true },
+};
+
+/** Próximo valor do placar (direção 1) ou o anterior (-1). */
+export const passo = (esporte: Esporte, atual: number, direcao: 1 | -1) => {
+  const { max, passos } = ESPORTES[esporte];
+  if (passos) return passos[Math.min(Math.max(passos.indexOf(atual) + direcao, 0), passos.length - 1)];
+  return Math.min(Math.max(atual + direcao, 0), max);
+};
+
+/** Mesma regra do backend. */
+export const placarValido = (esporte: Esporte, a: number, b: number) => {
+  const { max, passos } = ESPORTES[esporte];
+  return a !== b && [a, b].every(n => (passos ? passos.includes(n) : n >= 0 && n <= max));
+};
 export const acirrado = (p: Partida) => Math.abs(p.pa - p.pb) <= 2;
 const chave = (d: string[]) => [...d].sort().join(" / ");
 

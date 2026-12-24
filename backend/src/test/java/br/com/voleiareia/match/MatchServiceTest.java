@@ -31,14 +31,16 @@ class MatchServiceTest {
     }
 
     Season ativa(LocalDate fim) {
-        var s = new Season(mock(Circle.class), "Verão", LocalDate.of(2026, 12, 1), fim);
+        var circulo = mock(Circle.class);
+        when(circulo.getEsporte()).thenReturn(Esporte.VOLEI);
+        var s = new Season(circulo, "Verão", LocalDate.of(2026, 12, 1), fim);
         s.ativar(LocalDate.of(2026, 12, 1));
         when(seasons.lockShared(2L, 1L)).thenReturn(Optional.of(s));
         return s;
     }
 
     static Request request(long a, long b, long c, long d) {
-        return new Request(LocalDate.of(2026, 12, 20), new Jogadores(a, b), new Jogadores(c, d), 21, 19, null);
+        return new Request(LocalDate.of(2026, 12, 20), List.of(a, b), List.of(c, d), 21, 19, null);
     }
 
     DomainException falha(Request r) {

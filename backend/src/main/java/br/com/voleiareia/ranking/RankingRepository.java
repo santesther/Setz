@@ -84,33 +84,31 @@ public interface RankingRepository extends Repository<Match, Long> {
     @Query(value = LADOS + """
             base as (select team_id as entidade, id, game_date, created_at, pro, contra from lados),
             nomes as (
-              select t.id, u1.nome || ' / ' || u2.nome as nome from teams t
-              join users u1 on u1.id = t.player1_id join users u2 on u2.id = t.player2_id
-              where t.circle_id = :circleId
+              select t.id, string_agg(u.nome, ' / ' order by u.id) as nome from teams t
+              join team_players tp on tp.team_id = t.id join users u on u.id = tp.user_id
+              where t.circle_id = :circleId group by t.id
             ),
             """ + AGREGADO, nativeQuery = true)
     List<Linha> duplas(Long circleId, Long seasonId);
 
     @Query(value = LADOS + """
             base as (
-              select p.user_id as entidade, l.id, l.game_date, l.created_at, l.pro, l.contra
-              from lados l join teams t on t.id = l.team_id
-              cross join lateral (values (t.player1_id), (t.player2_id)) p(user_id)
+              select tp.user_id as entidade, l.id, l.game_date, l.created_at, l.pro, l.contra
+              from lados l join team_players tp on tp.team_id = l.team_id
             ),
             nomes as (select id, nome from users),
             """ + AGREGADO, nativeQuery = true)
     List<Linha> jogadores(Long circleId, Long seasonId);
 
     String JOGOS = """
-            select m.id as "id", m.game_date as "dataJogo",
-              a.id as "duplaAId", a1.nome || ' / ' || a2.nome as "duplaA",
-              b.id as "duplaBId", b1.nome || ' / ' || b2.nome as "duplaB",
+            select m.id as "id", m.game_date as "dataJogo", m.team_a_id as "duplaAId",
+              (select string_agg(u.nome, ' / ' order by u.id) from team_players tp
+                 join users u on u.id = tp.user_id where tp.team_id = m.team_a_id) as "duplaA",
+              m.team_b_id as "duplaBId",
+              (select string_agg(u.nome, ' / ' order by u.id) from team_players tp
+                 join users u on u.id = tp.user_id where tp.team_id = m.team_b_id) as "duplaB",
               m.score_a as "placarA", m.score_b as "placarB"
             from matches m
-            join teams a on a.id = m.team_a_id
-            join users a1 on a1.id = a.player1_id join users a2 on a2.id = a.player2_id
-            join teams b on b.id = m.team_b_id
-            join users b1 on b1.id = b.player1_id join users b2 on b2.id = b.player2_id
             where m.circle_id = :circleId and m.season_id = :seasonId
             """;
 

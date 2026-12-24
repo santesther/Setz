@@ -4,15 +4,19 @@ import br.com.voleiareia.user.User;
 import jakarta.persistence.*;
 import lombok.*;
 
-/** Criada apenas via TeamRepository.insertIfAbsent, sempre com player1 < player2. */
+/** Criado apenas pelos inserts do TeamRepository. */
 @Entity @Table(name = "teams")
 @Getter @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Team {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
     private Long circleId;
-    @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "player1_id") private User player1;
-    @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "player2_id") private User player2;
+    private String chave;
+    @ManyToMany @JoinTable(name = "team_players",
+            joinColumns = @JoinColumn(name = "team_id"), inverseJoinColumns = @JoinColumn(name = "user_id"))
+    private java.util.Set<User> jogadores = new java.util.HashSet<>();
 
-    public boolean tem(Long userId) { return player1.getId().equals(userId) || player2.getId().equals(userId); }
-    public String nome() { return player1.getNome() + " / " + player2.getNome(); }
+    public String nome() {
+        return jogadores.stream().sorted(java.util.Comparator.comparing(User::getId)).map(User::getNome)
+                .collect(java.util.stream.Collectors.joining(" / "));
+    }
 }
