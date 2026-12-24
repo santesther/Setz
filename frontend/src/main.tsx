@@ -77,7 +77,7 @@ function Registrar({ esporte, atletas, salvar }: { esporte: Esporte; atletas: At
   const placarOk = placarValido(esporte, pts[0], pts[1]);
   const campo = "h-11 w-full rounded-button bg-background px-2";
   return (
-    <div className={`${card} flex max-w-xl flex-col gap-4`}>
+      <div className={`${card} flex w-full max-w-xl flex-col gap-4 md:mx-auto`}>
       <label className="text-sm font-semibold">Data<input type="date" className={campo} value={dia} onChange={e => setDia(e.target.value)} /></label>
       <div className="grid grid-cols-2 gap-3">{[0, 1].map(lado => (
         <fieldset key={lado} className="flex min-w-0 flex-col gap-2">
@@ -104,7 +104,7 @@ function Registrar({ esporte, atletas, salvar }: { esporte: Esporte; atletas: At
   );
 }
 
-const TELAS = { inicio: "Resumo", registrar: "Registrar", ranking: "Ranking" } as const;
+const TELAS = { inicio:  "Resumo", registrar: "Registrar", ranking: "Ranking" } as const;
 type Tela = keyof typeof TELAS;
 const ler = (): Tela => (location.hash.slice(1) in TELAS ? (location.hash.slice(1) as Tela) : "inicio");
 
@@ -150,7 +150,7 @@ function App({ atletas: pessoas, partidas, duplas, individuais, reis, lavada, re
       <div className="flex items-center gap-3">
         <button aria-label="Voltar" className="grid size-11 shrink-0 place-items-center rounded-button border-2 border-ink text-2xl"
           onClick={() => { if (tela === "inicio") voltar(); else location.hash = "inicio"; }}>←</button>
-        <h1 className={titulo}>{TELAS[tela]}</h1>
+          <h1 className={`${titulo} min-w-0 break-words`}>{tela === "inicio" ? circulo : TELAS[tela]}</h1>
       </div>
       <nav aria-label="Círculo" className="flex gap-1 rounded-card border-2 border-ink/20 bg-surface p-1">
         {(Object.keys(TELAS) as Tela[]).map(t => (
